@@ -12,12 +12,10 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-
 // tambahan
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\FileUpload; //untuk tipe file
-
 
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ImageColumn;
@@ -50,13 +48,12 @@ class BarangResource extends Resource
                     ->extraAttributes(['id' => 'harga-barang']) // Tambahkan ID untuk pengikatan JavaScript
                     ->placeholder('Masukkan harga barang') // Placeholder untuk membantu pengguna
                     ->live()
-                        
+                    ->afterStateUpdated(fn ($state, callable $set) => 
+                        $set('harga_barang', number_format((int) str_replace('.', '', $state), 0, ',', '.'))
+                      )
                 ,
                 FileUpload::make('foto')
-                    ->disk('public')
                     ->directory('foto')
-                    ->image()
-                    ->imagePreviewHeight('100')
                     ->required()
                 ,
                 TextInput::make('stok')
@@ -84,24 +81,22 @@ class BarangResource extends Resource
                 TextColumn::make('nama_barang')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('harga_barang')               
+                TextColumn::make('harga_barang')
                     ->label('Harga Barang')
-                    ->formatStateUsing(fn ($state) => 'Rp ' . number_format((int) $state, 0, ',', '.'))
-                    ->extraAttributes(['class' => 'text-right'])
+                    ->formatStateUsing(fn (string|int|null $state): string => rupiah($state))
+                    ->extraAttributes(['class' => 'text-right']) // Tambahkan kelas CSS untuk rata kanan
                     ->sortable()
                 ,
-                ImageColumn::make('foto')
-                    ->label('Foto')
-                    ->disk('public'),
+                ImageColumn::make('foto'),
                 TextColumn::make('stok'),
                 TextColumn::make('rating'),
-                     
-              
             ])
             ->filters([
                 //
             ])
-            ->actions([ 
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                 // Tables\Actions\EditAction::make(),
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
